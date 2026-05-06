@@ -342,7 +342,7 @@ export default function PostDetailPage() {
               ) : (
                 <div className="mb-8 rounded-2xl border border-border bg-card/60 p-6 text-center">
                   <p className="text-sm text-muted-foreground">
-                    <Link to="/auth" className="text-primary hover:underline font-medium">Đăng nhập</Link> để bình luận
+                    <Link to="/login" className="text-primary hover:underline font-medium">Đăng nhập</Link> để bình luận
                   </p>
                 </div>
               )}
@@ -437,3 +437,4 @@ export default function PostDetailPage() {
     </main>
   );
 }
+

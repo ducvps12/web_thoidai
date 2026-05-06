@@ -175,7 +175,7 @@ export default function CreatePostPage() {
           <h2 className="font-display text-xl font-bold text-foreground">Chưa đăng nhập</h2>
           <p className="mt-2 text-sm text-muted-foreground">Bạn cần đăng nhập để đăng bài viết</p>
           <button
-            onClick={() => navigate('/auth')}
+            onClick={() => navigate('/login')}
             className="gradient-fire mt-6 rounded-xl px-6 py-3 text-sm font-semibold text-primary-foreground shadow-glow"
           >
             Đăng nhập ngay
@@ -376,3 +376,4 @@ export default function CreatePostPage() {
     </div>
   );
 }
+

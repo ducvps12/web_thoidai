@@ -126,7 +126,7 @@ export default function CommunityPage() {
                   </Link>
                 ) : (
                   <Link
-                    to="/auth"
+                    to="/login"
                     className="inline-flex items-center gap-2 rounded-xl border border-border px-5 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
                     Đăng nhập để đăng bài
@@ -247,11 +247,11 @@ export default function CommunityPage() {
                   </div>
                 ) : (
                   <>
-                    <Link to="/auth" className="gradient-fire mb-3 flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold text-primary-foreground shadow-glow transition-transform hover:scale-[1.02]">
+                    <Link to="/login" className="gradient-fire mb-3 flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold text-primary-foreground shadow-glow transition-transform hover:scale-[1.02]">
                       ➜ Đăng nhập
                     </Link>
                     <div className="grid grid-cols-2 gap-3 text-center">
-                      <Link to="/auth?mode=register" className="text-xs text-muted-foreground hover:text-primary transition-colors">
+                      <Link to="/register" className="text-xs text-muted-foreground hover:text-primary transition-colors">
                         ✎ Đăng ký
                       </Link>
                       <Link to="/profile" className="text-xs text-muted-foreground hover:text-primary transition-colors">

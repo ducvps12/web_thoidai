@@ -11,7 +11,7 @@ export default function AccountPage() {
 
   // Redirect nếu chưa đăng nhập
   if (!user || !sessionToken) {
-    navigate('/auth');
+    navigate('/login');
     return null;
   }
 
@@ -207,7 +207,7 @@ function LogoutAllCard({
       await logoutAllDevices({ user_id: user.id, session_token: sessionToken });
       // Xóa localStorage và redirect về trang đăng nhập
       clearAuth();
-      navigate('/auth');
+      navigate('/login');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Đã xảy ra lỗi');
       setLoading(false);
@@ -317,3 +317,4 @@ function PasswordField({
     </div>
   );
 }
+

@@ -89,7 +89,7 @@ export default function GiftcodePage() {
               <p className="mb-1 font-display text-sm font-semibold text-amber-300">Bạn chưa đăng nhập</p>
               <p className="mb-4 text-xs text-amber-300/70">Đăng nhập để có thể nhập mã giftcode và nhận phần thưởng</p>
               <button
-                onClick={() => navigate('/auth')}
+                onClick={() => navigate('/login')}
                 className="inline-flex items-center gap-2 rounded-xl gradient-fire px-6 py-2.5 font-display text-sm font-semibold text-primary-foreground transition-transform hover:scale-[1.02]"
               >
                 <LogIn size={16} /> Đăng nhập ngay
@@ -210,3 +210,4 @@ export default function GiftcodePage() {
     </PageBackground>
   );
 }
+

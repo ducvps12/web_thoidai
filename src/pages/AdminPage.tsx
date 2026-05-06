@@ -119,7 +119,7 @@ export default function AdminPage() {
     const checkAdmin = async () => {
       const user = getCurrentUser();
       if (!user || !user.id) {
-        navigate('/auth', { replace: true });
+        navigate('/login', { replace: true });
         return;
       }
       if (user.is_admin !== 1) {
@@ -2543,4 +2543,5 @@ function ReportTab() {
     </div>
   );
 }
+
 

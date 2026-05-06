@@ -61,9 +61,9 @@ export default function DepositPage() {
   useEffect(() => {
     const stored = localStorage.getItem('user');
     if (stored) {
-      try { setUser(JSON.parse(stored)); } catch { navigate('/auth'); }
+      try { setUser(JSON.parse(stored)); } catch { navigate('/login'); }
     } else {
-      navigate('/auth');
+      navigate('/login');
     }
   }, [navigate]);
 
@@ -763,3 +763,4 @@ function InfoRow({ label, value, onCopy, copied, highlight, important }: {
     </div>
   );
 }
+

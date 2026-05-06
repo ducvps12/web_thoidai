@@ -16,7 +16,9 @@ const NewsPage = lazy(() => import("@/pages/NewsPage"));
 const PostDetailPage = lazy(() => import("@/pages/PostDetailPage"));
 
 const CommunityPage = lazy(() => import("@/pages/CommunityPage"));
-const AuthPage = lazy(() => import("@/pages/AuthPage"));
+const LoginPage = lazy(() => import("@/pages/LoginPage"));
+const RegisterPage = lazy(() => import("@/pages/RegisterPage"));
+const AuthPage = lazy(() => import("@/pages/AuthPage")); // legacy
 const AdminPage = lazy(() => import("@/pages/AdminPage"));
 const CreatePostPage = lazy(() => import("@/pages/CreatePostPage"));
 const MyPostsPage = lazy(() => import("@/pages/MyPostsPage"));
@@ -63,8 +65,10 @@ const App = () => {
             <WelcomePopup />
           </Suspense>
           <Routes>
-            {/* Auth page - no layout */}
-            <Route path="/auth" element={<Suspense fallback={<PageLoader />}><AuthPage /></Suspense>} />
+            {/* Auth pages */}
+            <Route path="/login" element={<Suspense fallback={<PageLoader />}><LoginPage /></Suspense>} />
+            <Route path="/register" element={<Suspense fallback={<PageLoader />}><RegisterPage /></Suspense>} />
+            <Route path="/auth" element={<Suspense fallback={<PageLoader />}><LoginPage /></Suspense>} />
             {/* Admin page - own layout */}
             <Route path="/admin" element={<Layout isDark={isDark} onToggleTheme={toggle}><Suspense fallback={<PageLoader />}><AdminPage /></Suspense></Layout>} />
             <Route path="/create-post" element={<Layout isDark={isDark} onToggleTheme={toggle}><Suspense fallback={<PageLoader />}><CreatePostPage /></Suspense></Layout>} />

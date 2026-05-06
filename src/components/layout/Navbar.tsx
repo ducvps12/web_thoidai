@@ -145,7 +145,7 @@ export default function Navbar({ isDark, onToggleTheme }: NavbarProps) {
     const handleSessionExpired = () => {
       setUser(null);
       setDropdownOpen(false);
-      navigate('/auth');
+      navigate('/login');
     };
     window.addEventListener('auth:session-expired', handleSessionExpired);
     return () => window.removeEventListener('auth:session-expired', handleSessionExpired);
@@ -344,13 +344,13 @@ export default function Navbar({ isDark, onToggleTheme }: NavbarProps) {
               /* === Auth Buttons === */
               <div className="flex items-center gap-2">
                 <Link
-                  to="/auth"
+                  to="/login"
                   className="gradient-fire inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-primary-foreground shadow-glow transition-transform hover:scale-105"
                 >
                   Đăng nhập
                 </Link>
                 <Link
-                  to="/auth?tab=register"
+                  to="/register"
                   className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-primary/50 bg-primary/10 px-4 py-2 text-xs font-semibold text-primary transition-all hover:bg-primary/20 hover:scale-105"
                 >
                   Đăng ký
@@ -532,14 +532,14 @@ export default function Navbar({ isDark, onToggleTheme }: NavbarProps) {
                 ) : (
                   <div className="flex gap-2">
                     <Link
-                      to="/auth"
+                      to="/login"
                       onClick={() => setMobileOpen(false)}
                       className="flex-1 gradient-fire rounded-xl px-4 py-3 text-center text-sm font-semibold text-primary-foreground shadow-glow"
                     >
                       Đăng nhập
                     </Link>
                     <Link
-                      to="/auth?tab=register"
+                      to="/register"
                       onClick={() => setMobileOpen(false)}
                       className="flex-1 rounded-xl border border-primary/50 bg-primary/10 px-4 py-3 text-center text-sm font-semibold text-primary transition-colors hover:bg-primary/20"
                     >
