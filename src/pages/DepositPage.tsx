@@ -17,12 +17,22 @@ import {
 } from '@/lib/api';
 
 const PRESET_AMOUNTS = [
-  { label: '10K', value: 10000 },
-  { label: '20K', value: 20000 },
   { label: '50K', value: 50000 },
   { label: '100K', value: 100000 },
   { label: '200K', value: 200000 },
   { label: '500K', value: 500000 },
+  { label: '1M', value: 1000000 },
+  { label: '2M', value: 2000000 },
+  { label: '5M', value: 5000000 },
+  { label: '10M', value: 10000000 },
+];
+
+const DEPOSIT_STEPS = [
+  { step: 1, title: 'Chọn Số Tiền Nạp', desc: 'Chọn mốc nạp hoặc nhập số tiền tuỳ ý.' },
+  { step: 2, title: 'Tạo Hoá Đơn', desc: 'Bấm "Tiếp tục" để tạo đơn nạp tự động.' },
+  { step: 3, title: 'Quét Mã QR Chuyển Khoản', desc: 'Quét mã QR hoặc chuyển khoản đúng nội dung.' },
+  { step: 4, title: 'Xác Nhận Tự Động', desc: 'Hệ thống tự kiểm tra và cộng Cash trong 1-5 phút.' },
+  { step: 5, title: 'Nhận Quà Mốc Nạp', desc: 'Vào game gặp NPC Ông Gohan để nhận thưởng.' },
 ];
 
 interface UserInfo {
@@ -223,26 +233,30 @@ export default function DepositPage() {
             subtitle="Chuyển khoản ngân hàng — Xử lý tự động"
           />
 
-          {/* Step Indicator */}
-          <div className="mx-auto mb-10 flex max-w-md items-center justify-center gap-2">
-            {[1, 2, 3].map((s) => (
-              <div key={s} className="flex items-center gap-2">
-                <div
-                  className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold transition-all duration-300 ${step >= s
-                      ? 'gradient-fire text-primary-foreground shadow-glow'
-                      : 'border border-border bg-card text-muted-foreground'
-                    }`}
-                >
-                  {step > s ? <Check size={16} /> : s}
-                </div>
-                {s < 3 && (
-                  <div
-                    className={`h-0.5 w-8 rounded transition-colors duration-300 ${step > s ? 'bg-primary' : 'bg-border'
-                      }`}
-                  />
-                )}
+          {/* Deposit Guide - inspired by reference design */}
+          <div className="mx-auto mb-10 max-w-3xl">
+            <div className="rounded-2xl border border-primary/15 bg-card/80 backdrop-blur-sm p-5">
+              <h3 className="font-display text-base font-semibold text-foreground mb-4 flex items-center gap-2">
+                <span className="text-lg">📋</span> Hướng Dẫn Nạp Tiền
+              </h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                {DEPOSIT_STEPS.map((s) => (
+                  <div key={s.step} className="relative group">
+                    <div className={`rounded-xl border p-3 transition-all duration-300 hover:border-primary/40 hover:bg-primary/5 ${
+                      step >= s.step ? 'border-primary/30 bg-primary/5' : 'border-border/50 bg-background/50'
+                    }`}>
+                      <div className={`mb-2 flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
+                        step >= s.step ? 'gradient-fire text-white' : 'bg-muted text-muted-foreground'
+                      }`}>
+                        {s.step}
+                      </div>
+                      <p className="text-xs font-semibold text-foreground leading-tight mb-1">{s.title}</p>
+                      <p className="text-[10px] text-muted-foreground leading-snug">{s.desc}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
           </div>
 
           {/* 3-column layout: Left rewards | Steps | Right rewards */}
@@ -265,7 +279,7 @@ export default function DepositPage() {
                       amount="50K"
                       color="from-slate-500 to-slate-600"
                       icon={<Star size={16} />}
-                      rewards={['Nhận đệ tự thường']}
+                      rewards={['Nhận Đệ tử thường', '(Có rồi → 30 Thỏi vàng)']}
                     />
                     {/* 100k */}
                     <MilestoneCard
@@ -273,8 +287,8 @@ export default function DepositPage() {
                       color="from-green-500 to-emerald-600"
                       icon={<Shield size={16} />}
                       rewards={[
-                        '10 Đá bảo vệ (1143)',
-                        '100 Đá thạch anh tím (224)',
+                        '10 Đá bảo vệ',
+                        '100 Đá thạch anh tím',
                       ]}
                     />
                     {/* 200k */}
@@ -283,8 +297,9 @@ export default function DepositPage() {
                       color="from-blue-500 to-indigo-600"
                       icon={<Zap size={16} />}
                       rewards={[
-                        'Cải trang: 20% HP KI SD',
-                        '5% Húp máu',
+                        'CT Chi Chi Võ Đài',
+                        '+20% HP KI SD',
+                        '+5% Húp máu',
                       ]}
                     />
                     {/* 500k */}
@@ -293,10 +308,11 @@ export default function DepositPage() {
                       color="from-purple-500 to-violet-600"
                       icon={<Crown size={16} />}
                       rewards={[
-                        '10 ngọc rồng 3 sao + 100k ngọc xanh',
+                        '10 Ngọc rồng 3 sao',
+                        '100.000 Ngọc xanh',
                         '30 Đá bảo vệ',
                         'Cân đẩu vân ngũ sắc',
-                        '1 hộp quà thần linh (ramdom 1-5 món)',
+                        '1 Hộp quà thường (mở ra 1 Thần Linh)',
                       ]}
                     />
                   </div>
@@ -329,25 +345,23 @@ export default function DepositPage() {
                         </div>
 
                         {/* Preset buttons */}
-                        <div className="mb-6 grid grid-cols-3 gap-3">
+                        <div className="mb-6 grid grid-cols-4 gap-2">
                           {PRESET_AMOUNTS.map((preset) => (
                             <button
                               key={preset.value}
                               onClick={() => handleSelectAmount(preset.value)}
-                              className={`relative overflow-hidden rounded-xl border py-4 text-center font-display text-sm font-semibold transition-all duration-200 hover:scale-[1.03] ${amount === preset.value && !customAmount
+                              className={`relative overflow-hidden rounded-xl border py-3 text-center font-display text-sm font-semibold transition-all duration-200 hover:scale-[1.03] ${amount === preset.value && !customAmount
                                   ? 'border-primary bg-primary/10 text-primary shadow-glow'
                                   : 'border-border bg-background text-foreground hover:border-primary/30'
                                 }`}
                             >
-                              <span className="text-lg">{preset.label}</span>
-                              <br />
-                              <span className="text-xs text-muted-foreground">{formatVND(preset.value)}đ</span>
+                              <span className="text-base">{preset.label}</span>
                               {amount === preset.value && !customAmount && (
                                 <motion.div
                                   layoutId="amount-check"
-                                  className="absolute right-1.5 top-1.5"
+                                  className="absolute right-1 top-1"
                                 >
-                                  <CheckCircle2 size={16} className="text-primary" />
+                                  <CheckCircle2 size={14} className="text-primary" />
                                 </motion.div>
                               )}
                             </button>
@@ -565,10 +579,11 @@ export default function DepositPage() {
                       color="from-amber-500 to-orange-600"
                       icon={<Swords size={16} />}
                       rewards={[
-                        'Cải trang: 25% HP KI SD',
-                        '10% Húp máu',
-                        '10% Sức đánh chí mạng',
-                        '+ Set Thần Linh',
+                        'CT Videl Học Đường',
+                        '+25% HP KI SD',
+                        '+10% Húp máu',
+                        '+10% Sức đánh chí mạng',
+                        '+ 1 Set Thần Linh',
                         '+ 50 Đá bảo vệ',
                       ]}
                     />
@@ -578,10 +593,12 @@ export default function DepositPage() {
                       color="from-rose-500 to-pink-600"
                       icon={<Gem size={16} />}
                       rewards={[
-                        'Cải trang: 30% HP KI SD',
-                        '10% Húp máu',
-                        '15% Sức đánh chí mạng',
-                        '+ Set Thần Linh',
+                        'CT Gohan Học Đường',
+                        '+30% HP KI SD',
+                        '+10% Húp máu',
+                        '+15% Sức đánh chí mạng',
+                        'Kháng lạnh',
+                        '+ 1 Set Thần Linh',
                         '+ 100 Đá bảo vệ',
                       ]}
                     />
@@ -591,11 +608,12 @@ export default function DepositPage() {
                       color="from-yellow-400 to-amber-500"
                       icon={<Crown size={16} />}
                       rewards={[
-                        'Cải trang: 35% HP KI SD',
-                        '15% Húp máu',
-                        '15% Sức đánh chí mạng',
+                        'CT Chi Chi Áo Cưới Mới',
+                        '+30% HP KI SD',
+                        '+15% Húp máu',
+                        '+15% Sức đánh chí mạng',
                         'Kháng lạnh',
-                        '+ Set Thần Linh',
+                        '+ 1 Set Thần Linh',
                         '+ 999 Mảnh găng Thiên Sứ',
                         '+ 500 Đá bảo vệ',
                       ]}
@@ -616,13 +634,13 @@ export default function DepositPage() {
                   <h3 className="font-display text-sm font-bold text-primary-foreground tracking-wide">🎁 MỐC NẠP THƯỞNG</h3>
                 </div>
                 <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <MilestoneCard amount="50K" color="from-slate-500 to-slate-600" icon={<Star size={16} />} rewards={['Nhận đệ tự thường']} />
-                  <MilestoneCard amount="100K" color="from-green-500 to-emerald-600" icon={<Shield size={16} />} rewards={['10 Đá bảo vệ (1143)', '100 Đá thạch anh tím (224)']} />
-                  <MilestoneCard amount="200K" color="from-blue-500 to-indigo-600" icon={<Zap size={16} />} rewards={['Cải trang: 20% HP KI SD', '5% Húp máu']} />
-                  <MilestoneCard amount="500K" color="from-purple-500 to-violet-600" icon={<Crown size={16} />} rewards={['10 ngọc rồng 3 sao + 100k ngọc xanh', '30 Đá bảo vệ', 'Cân đẩu vân ngũ sắc', '1 hộp quà thần linh (ramdom 1-5 món)']} />
-                  <MilestoneCard amount="1.000K" color="from-amber-500 to-orange-600" icon={<Swords size={16} />} rewards={['Cải trang: 25% HP KI SD', '10% Húp máu', '10% Sức đánh chí mạng', '+ Set TL + 50 Đá bảo vệ']} />
-                  <MilestoneCard amount="2.000K" color="from-rose-500 to-pink-600" icon={<Gem size={16} />} rewards={['Cải trang: 30% HP KI SD', '10% Húp máu', '15% Sức đánh chí mạng', '+ Set TL + 100 Đá bảo vệ']} />
-                  <MilestoneCard amount="5.000K" color="from-yellow-400 to-amber-500" icon={<Crown size={16} />} rewards={['Cải trang: 35% HP KI SD', '15% Húp máu', '15% Sức đánh chí mạng', 'Kháng lạnh', '+ Set TL + 999 Mảnh Thiên Sứ', '+ 500 Đá bảo vệ']} legendary />
+                  <MilestoneCard amount="50K" color="from-slate-500 to-slate-600" icon={<Star size={16} />} rewards={['Nhận Đệ tử thường', '(Có rồi → 30 Thỏi vàng)']} />
+                  <MilestoneCard amount="100K" color="from-green-500 to-emerald-600" icon={<Shield size={16} />} rewards={['10 Đá bảo vệ', '100 Đá thạch anh tím']} />
+                  <MilestoneCard amount="200K" color="from-blue-500 to-indigo-600" icon={<Zap size={16} />} rewards={['CT Chi Chi Võ Đài', '+20% HP KI SD', '+5% Húp máu']} />
+                  <MilestoneCard amount="500K" color="from-purple-500 to-violet-600" icon={<Crown size={16} />} rewards={['10 Ngọc rồng 3 sao', '100.000 Ngọc xanh', '30 Đá bảo vệ', 'Cân đẩu vân ngũ sắc', '1 Hộp quà thường (mở ra 1 Thần Linh)']} />
+                  <MilestoneCard amount="1.000K" color="from-amber-500 to-orange-600" icon={<Swords size={16} />} rewards={['CT Videl Học Đường', '+25% HP KI SD', '+10% Húp máu', '+10% SDCM', '+ 1 Set Thần Linh + 50 Đá bảo vệ']} />
+                  <MilestoneCard amount="2.000K" color="from-rose-500 to-pink-600" icon={<Gem size={16} />} rewards={['CT Gohan Học Đường', '+30% HP KI SD', '+10% Húp máu', '+15% SDCM', 'Kháng lạnh', '+ 1 Set Thần Linh + 100 Đá bảo vệ']} />
+                  <MilestoneCard amount="5.000K" color="from-yellow-400 to-amber-500" icon={<Crown size={16} />} rewards={['CT Chi Chi Áo Cưới Mới', '+30% HP KI SD', '+15% Húp máu', '+15% SDCM', 'Kháng lạnh', '+ 1 Set Thần Linh + 999 Mảnh Thiên Sứ', '+ 500 Đá bảo vệ']} legendary />
                 </div>
               </div>
             </AnimatedSection>

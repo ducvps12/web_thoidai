@@ -223,10 +223,134 @@ app.post('/api/upload/image-url', async (req, res) => {
       await pool.query("ALTER TABLE account ADD COLUMN session_token VARCHAR(64) DEFAULT NULL");
       console.log('✅ Added session_token column to account table');
     }
+
+    // Tạo bảng site_settings (key-value store cho admin settings)
+    await pool.query(`CREATE TABLE IF NOT EXISTS site_settings (
+      setting_key VARCHAR(100) PRIMARY KEY,
+      setting_value TEXT NOT NULL,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+
+    // Insert default settings nếu chưa có
+    const defaultSettings = [
+      ['recaptcha_enabled', 'false'],
+      ['recaptcha_site_key', '6Lc6_NssAAAAADa_mIprUu2hUSr7PZezTOynUwEz'],
+      ['recaptcha_secret_key', '6Lc6_NssAAAAAHmni7rX5LEOUgm96BI7Gty5tvD5'],
+      ['maintenance_mode', 'false'],
+      ['maintenance_message', 'Hệ thống đang bảo trì, vui lòng quay lại sau!'],
+      ['register_enabled', 'true'],
+      ['giftcode_enabled', 'false'],
+      ['deposit_enabled', 'true'],
+      ['site_notice', ''],
+    ];
+    for (const [key, value] of defaultSettings) {
+      await pool.query(
+        'INSERT IGNORE INTO site_settings (setting_key, setting_value) VALUES (?, ?)',
+        [key, value]
+      );
+    }
+    console.log('✅ site_settings table ready');
   } catch (err) {
     console.error('Auto-migrate error:', err.message);
   }
 })();
+
+// ======================== SETTINGS CACHE ========================
+// Cache settings trong memory để không query DB mỗi request
+let settingsCache = {};
+async function loadSettings() {
+  try {
+    const [rows] = await pool.query('SELECT setting_key, setting_value FROM site_settings');
+    const map = {};
+    for (const row of rows) map[row.setting_key] = row.setting_value;
+    settingsCache = map;
+  } catch (err) {
+    console.error('loadSettings error:', err.message);
+  }
+}
+function getSetting(key, fallback = '') {
+  return settingsCache[key] ?? fallback;
+}
+function isSettingEnabled(key) {
+  return getSetting(key, 'false') === 'true';
+}
+// Load settings on startup (sau 1s để đảm bảo migrate xong)
+setTimeout(loadSettings, 1500);
+
+// ======================== RECAPTCHA VERIFICATION ========================
+async function verifyRecaptcha(token) {
+  const secretKey = getSetting('recaptcha_secret_key');
+  if (!secretKey) return { success: false, error: 'reCAPTCHA chưa được cấu hình' };
+  try {
+    const params = new URLSearchParams();
+    params.append('secret', secretKey);
+    params.append('response', token);
+    const response = await fetch('https://www.google.com/recaptcha/api/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: params.toString(),
+    });
+    const data = await response.json();
+    if (!data.success) return { success: false, error: 'Xác minh reCAPTCHA thất bại' };
+    return { success: true, score: data.score };
+  } catch (err) {
+    console.error('reCAPTCHA verify error:', err);
+    return { success: false, error: 'Lỗi xác minh reCAPTCHA' };
+  }
+}
+
+// ======================== SETTINGS API ========================
+
+// GET /api/settings/public — Settings công khai cho frontend (không cần auth)
+app.get('/api/settings/public', async (_req, res) => {
+  try {
+    await loadSettings(); // refresh
+    res.json({
+      recaptcha_enabled: isSettingEnabled('recaptcha_enabled'),
+      recaptcha_site_key: getSetting('recaptcha_site_key'),
+      maintenance_mode: isSettingEnabled('maintenance_mode'),
+      maintenance_message: getSetting('maintenance_message'),
+      register_enabled: isSettingEnabled('register_enabled'),
+      giftcode_enabled: isSettingEnabled('giftcode_enabled'),
+      deposit_enabled: isSettingEnabled('deposit_enabled'),
+      site_notice: getSetting('site_notice'),
+    });
+  } catch (err) {
+    console.error('GET /api/settings/public error:', err);
+    res.status(500).json({ error: 'Lỗi server' });
+  }
+});
+
+// GET /api/admin/settings — Tất cả settings (admin only)
+app.get('/api/admin/settings', requireAdmin, async (_req, res) => {
+  try {
+    const [rows] = await pool.query('SELECT * FROM site_settings ORDER BY setting_key');
+    const map = {};
+    for (const row of rows) map[row.setting_key] = row.setting_value;
+    res.json({ data: map });
+  } catch (err) {
+    console.error('GET /api/admin/settings error:', err);
+    res.status(500).json({ error: 'Lỗi server' });
+  }
+});
+
+// PUT /api/admin/settings — Cập nhật settings (admin only)
+app.put('/api/admin/settings', requireAdmin, async (req, res) => {
+  try {
+    const settings = req.body; // { key: value, ... }
+    for (const [key, value] of Object.entries(settings)) {
+      await pool.query(
+        'INSERT INTO site_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = ?',
+        [key, String(value), String(value)]
+      );
+    }
+    await loadSettings(); // refresh cache
+    res.json({ message: 'Đã cập nhật cài đặt', data: settingsCache });
+  } catch (err) {
+    console.error('PUT /api/admin/settings error:', err);
+    res.status(500).json({ error: 'Lỗi server' });
+  }
+});
 
 // ======================== AUTH MIDDLEWARE (SESSION TOKEN) ========================
 // Middleware xác thực session token từ header x-session-token
@@ -873,67 +997,33 @@ app.delete('/api/giftcodes/:id', requireAdmin, async (req, res) => {
 
 // ======================== AUTH ========================
 
-// reCAPTCHA v3 verification helper
-const RECAPTCHA_SECRET_KEY = process.env.RECAPTCHA_SECRET_KEY;
 
-async function verifyRecaptcha(token, expectedAction) {
-  if (!RECAPTCHA_SECRET_KEY || RECAPTCHA_SECRET_KEY === 'YOUR_SECRET_KEY_HERE') {
-    console.warn('⚠️ RECAPTCHA_SECRET_KEY chưa được cấu hình, bỏ qua kiểm tra reCAPTCHA');
-    return { success: true, score: 1.0 }; // Bỏ qua nếu chưa cấu hình
-  }
-
-  try {
-    const params = new URLSearchParams();
-    params.append('secret', RECAPTCHA_SECRET_KEY);
-    params.append('response', token);
-
-    const response = await fetch('https://www.google.com/recaptcha/api/siteverify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: params.toString(),
-    });
-
-    const data = await response.json();
-    console.log(`reCAPTCHA verify [${expectedAction}]:`, { success: data.success, score: data.score, action: data.action });
-
-    if (!data.success) {
-      return { success: false, score: 0, error: 'Xác minh reCAPTCHA thất bại' };
-    }
-
-    // Kiểm tra action khớp
-    if (expectedAction && data.action !== expectedAction) {
-      return { success: false, score: data.score, error: 'Action reCAPTCHA không khớp' };
-    }
-
-    // Score < 0.5 => likely bot
-    if (data.score < 0.5) {
-      return { success: false, score: data.score, error: `Hệ thống phát hiện hành vi bot (score: ${data.score})` };
-    }
-
-    return { success: true, score: data.score };
-  } catch (err) {
-    console.error('reCAPTCHA verify error:', err);
-    return { success: false, score: 0, error: 'Lỗi xác minh reCAPTCHA' };
-  }
-}
 
 // POST /api/auth/register — Đăng ký
 app.post('/api/auth/register', async (req, res) => {
   try {
+    // Kiểm tra setting cho phép đăng ký
+    if (!isSettingEnabled('register_enabled')) {
+      return res.status(403).json({ error: 'Chức năng đăng ký đang tạm đóng' });
+    }
+
     const { username, email, password, recaptchaToken } = req.body;
 
     if (!username || !email || !password) {
       return res.status(400).json({ error: 'Vui lòng điền đầy đủ thông tin' });
     }
 
-    // Xác minh reCAPTCHA v3
-    if (!recaptchaToken) {
-      return res.status(400).json({ error: 'Thiếu mã xác minh reCAPTCHA' });
+    // reCAPTCHA — chỉ kiểm tra khi admin bật
+    if (isSettingEnabled('recaptcha_enabled')) {
+      if (!recaptchaToken) {
+        return res.status(400).json({ error: 'Vui lòng xác minh reCAPTCHA' });
+      }
+      const captchaResult = await verifyRecaptcha(recaptchaToken);
+      if (!captchaResult.success) {
+        return res.status(403).json({ error: captchaResult.error || 'Xác minh reCAPTCHA thất bại' });
+      }
     }
-    const captchaResult = await verifyRecaptcha(recaptchaToken, 'register');
-    if (!captchaResult.success) {
-      return res.status(403).json({ error: captchaResult.error || 'Xác minh reCAPTCHA thất bại' });
-    }
+
     // Validate username: chỉ cho phép chữ cái và số, không kí tự đặc biệt
     if (!/^[a-zA-Z0-9]+$/.test(username)) {
       return res.status(400).json({ error: 'Tên tài khoản chỉ được chứa chữ cái và số, không dấu cách hoặc kí tự đặc biệt' });
@@ -986,14 +1076,17 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(400).json({ error: 'Vui lòng điền đầy đủ thông tin' });
     }
 
-    // Xác minh reCAPTCHA v3
-    if (!recaptchaToken) {
-      return res.status(400).json({ error: 'Thiếu mã xác minh reCAPTCHA' });
+    // reCAPTCHA — chỉ kiểm tra khi admin bật
+    if (isSettingEnabled('recaptcha_enabled')) {
+      if (!recaptchaToken) {
+        return res.status(400).json({ error: 'Vui lòng xác minh reCAPTCHA' });
+      }
+      const captchaResult = await verifyRecaptcha(recaptchaToken);
+      if (!captchaResult.success) {
+        return res.status(403).json({ error: captchaResult.error || 'Xác minh reCAPTCHA thất bại' });
+      }
     }
-    const captchaResult = await verifyRecaptcha(recaptchaToken, 'login');
-    if (!captchaResult.success) {
-      return res.status(403).json({ error: captchaResult.error || 'Xác minh reCAPTCHA thất bại' });
-    }
+
 
     // Tìm account — ưu tiên username trước, sau đó mới tìm email
     // (Tránh bug: username của user A trùng email của user B → trả sai account)
@@ -1498,6 +1591,65 @@ app.put('/api/admin/deposits/:id/approve', requireAdmin, async (req, res) => {
     }
   } catch (err) {
     console.error('PUT /api/admin/deposits/:id/approve error:', err);
+    res.status(500).json({ error: 'Lỗi server' });
+  }
+});
+
+// GET /api/admin/bank-config — Lấy cấu hình ngân hàng hiện tại
+app.get('/api/admin/bank-config', requireAdmin, async (req, res) => {
+  try {
+    const cronUrl = `https://api.sieuthicode.net/historyapi${BANK_CONFIG.bank.toLowerCase()}/${BANK_CONFIG.token}`;
+    res.json({
+      bank: BANK_CONFIG.bank,
+      accountName: BANK_CONFIG.accountName,
+      accountNumber: BANK_CONFIG.accountNumber,
+      cronUrl,
+      autoCheckInterval: 30,
+    });
+  } catch (err) {
+    console.error('GET /api/admin/bank-config error:', err);
+    res.status(500).json({ error: 'Lỗi server' });
+  }
+});
+
+// GET /api/admin/deposits/revenue — Doanh thu theo ngày/tuần/tháng
+app.get('/api/admin/deposits/revenue', requireAdmin, async (req, res) => {
+  try {
+    // Doanh thu theo ngày (30 ngày gần nhất)
+    const [daily] = await pool.query(`
+      SELECT DATE(created_at) as date, COUNT(*) as count, COALESCE(SUM(amount), 0) as total
+      FROM payments WHERE transfer_code IS NOT NULL AND status = 1
+        AND created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+      GROUP BY DATE(created_at) ORDER BY date ASC
+    `);
+
+    // Doanh thu theo tuần (12 tuần gần nhất)
+    const [weekly] = await pool.query(`
+      SELECT YEARWEEK(created_at, 1) as week,
+        MIN(DATE(created_at)) as week_start,
+        COUNT(*) as count, COALESCE(SUM(amount), 0) as total
+      FROM payments WHERE transfer_code IS NOT NULL AND status = 1
+        AND created_at >= DATE_SUB(CURDATE(), INTERVAL 12 WEEK)
+      GROUP BY YEARWEEK(created_at, 1) ORDER BY week ASC
+    `);
+
+    // Doanh thu theo tháng (12 tháng gần nhất)
+    const [monthly] = await pool.query(`
+      SELECT DATE_FORMAT(created_at, '%Y-%m') as month,
+        COUNT(*) as count, COALESCE(SUM(amount), 0) as total
+      FROM payments WHERE transfer_code IS NOT NULL AND status = 1
+        AND created_at >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
+      GROUP BY DATE_FORMAT(created_at, '%Y-%m') ORDER BY month ASC
+    `);
+
+    // Tổng hôm nay / 7 ngày / 30 ngày
+    const [[{ today }]] = await pool.query("SELECT COALESCE(SUM(amount), 0) as today FROM payments WHERE transfer_code IS NOT NULL AND status = 1 AND DATE(created_at) = CURDATE()");
+    const [[{ week7 }]] = await pool.query("SELECT COALESCE(SUM(amount), 0) as week7 FROM payments WHERE transfer_code IS NOT NULL AND status = 1 AND created_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)");
+    const [[{ month30 }]] = await pool.query("SELECT COALESCE(SUM(amount), 0) as month30 FROM payments WHERE transfer_code IS NOT NULL AND status = 1 AND created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)");
+
+    res.json({ daily, weekly, monthly, summary: { today, week7, month30 } });
+  } catch (err) {
+    console.error('GET /api/admin/deposits/revenue error:', err);
     res.status(500).json({ error: 'Lỗi server' });
   }
 });
@@ -2316,7 +2468,17 @@ app.get('/api/gallery', (_req, res) => {
   }
 });
 
+// ======================== SPA FALLBACK (PRODUCTION) ========================
+// Mọi route không khớp API/static → trả về index.html để React Router xử lý
+if (process.env.NODE_ENV === 'production') {
+  const distDir = join(__dirname, '..', 'dist');
+  app.get('{*path}', (req, res) => {
+    res.sendFile(join(distDir, 'index.html'));
+  });
+}
+
 // ======================== START ========================
 app.listen(PORT, () => {
   console.log(`🚀 API Server running at http://localhost:${PORT}`);
+  console.log(`📦 Mode: ${process.env.NODE_ENV || 'development'}`);
 });

@@ -11,11 +11,9 @@ import ScrollToTop from "./components/ScrollToTop";
 import BackToTop from "./components/shared/BackToTop";
 
 // Lazy-loaded pages — only downloaded when the user navigates to them
-const GuidesPage = lazy(() => import("@/pages/GuidesPage"));
 const DownloadPage = lazy(() => import("@/pages/DownloadPage"));
 const NewsPage = lazy(() => import("@/pages/NewsPage"));
 const PostDetailPage = lazy(() => import("@/pages/PostDetailPage"));
-const EventsPage = lazy(() => import("@/pages/EventsPage"));
 
 const CommunityPage = lazy(() => import("@/pages/CommunityPage"));
 const AuthPage = lazy(() => import("@/pages/AuthPage"));
@@ -26,6 +24,8 @@ const DepositPage = lazy(() => import("@/pages/DepositPage"));
 const TopServerPage = lazy(() => import("@/pages/TopServerPage"));
 const AccountPage = lazy(() => import("@/pages/AccountPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const PrivacyPage = lazy(() => import("@/pages/PrivacyPage"));
+const TermsPage = lazy(() => import("@/pages/TermsPage"));
 const WelcomePopup = lazy(() => import("./components/WelcomePopup"));
 
 const queryClient = new QueryClient({
@@ -73,15 +73,18 @@ const App = () => {
             <Route path="/account" element={<Layout isDark={isDark} onToggleTheme={toggle}><Suspense fallback={<PageLoader />}><AccountPage /></Suspense></Layout>} />
             {/* Public pages with layout */}
             <Route path="/" element={<Layout isDark={isDark} onToggleTheme={toggle}><HomePage /></Layout>} />
-            <Route path="/guides" element={<Layout isDark={isDark} onToggleTheme={toggle}><Suspense fallback={<PageLoader />}><GuidesPage /></Suspense></Layout>} />
             <Route path="/download" element={<Layout isDark={isDark} onToggleTheme={toggle}><Suspense fallback={<PageLoader />}><DownloadPage /></Suspense></Layout>} />
             <Route path="/news" element={<Layout isDark={isDark} onToggleTheme={toggle}><Suspense fallback={<PageLoader />}><NewsPage /></Suspense></Layout>} />
             <Route path="/news/:id/:slug" element={<Layout isDark={isDark} onToggleTheme={toggle}><Suspense fallback={<PageLoader />}><PostDetailPage /></Suspense></Layout>} />
             <Route path="/news/:id" element={<Layout isDark={isDark} onToggleTheme={toggle}><Suspense fallback={<PageLoader />}><PostDetailPage /></Suspense></Layout>} />
-            <Route path="/events" element={<Layout isDark={isDark} onToggleTheme={toggle}><Suspense fallback={<PageLoader />}><EventsPage /></Suspense></Layout>} />
+            {/* Redirects for old URLs */}
+            <Route path="/events" element={<Layout isDark={isDark} onToggleTheme={toggle}><Suspense fallback={<PageLoader />}><NewsPage /></Suspense></Layout>} />
+            <Route path="/guides" element={<Layout isDark={isDark} onToggleTheme={toggle}><Suspense fallback={<PageLoader />}><NewsPage /></Suspense></Layout>} />
 
             <Route path="/community" element={<Layout isDark={isDark} onToggleTheme={toggle}><Suspense fallback={<PageLoader />}><CommunityPage /></Suspense></Layout>} />
             <Route path="/top-server" element={<Layout isDark={isDark} onToggleTheme={toggle}><Suspense fallback={<PageLoader />}><TopServerPage /></Suspense></Layout>} />
+            <Route path="/privacy" element={<Layout isDark={isDark} onToggleTheme={toggle}><Suspense fallback={<PageLoader />}><PrivacyPage /></Suspense></Layout>} />
+            <Route path="/terms" element={<Layout isDark={isDark} onToggleTheme={toggle}><Suspense fallback={<PageLoader />}><TermsPage /></Suspense></Layout>} />
             <Route path="*" element={<Layout isDark={isDark} onToggleTheme={toggle}><Suspense fallback={<PageLoader />}><NotFound /></Suspense></Layout>} />
           </Routes>
         </BrowserRouter>

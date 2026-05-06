@@ -14,13 +14,14 @@ import {
   fetchUsers, banUser,
   fetchGiftcodes, createGiftcode, deleteGiftcode, fetchItemOptions, fetchGiftcodeItems,
   fetchPlayers, fetchPlayerInventory, addInventoryItem, deleteInventoryItem, fetchItemTemplates,
-  fetchAdminDeposits, fetchDepositStats, approveDeposit, getCurrentUser,
-  fetchTransactions, fetchTransactionColumns,
+  getCurrentUser,
   updatePlayerStats, fetchAdminReport,
   type Post, type User, type Giftcode, type Player, type InventoryItem, type ItemTemplate,
-  type ItemOption, type GiftcodeDetailItem, type DepositOrder, type DepositStats,
-  type HistoryTransaction, type AdminReport
+  type ItemOption, type GiftcodeDetailItem,
+  type AdminReport
 } from '@/lib/api';
+import DepositsTab from './admin/DepositsTab';
+import SettingsTab from './admin/SettingsTab';
 
 /* ============ SHARED PAGINATION ============ */
 function Pagination({ page, totalPages, total, perPage, onPageChange, label = 'mục' }: {
@@ -84,7 +85,7 @@ function PerPageSelector({ perPage, onChange }: { perPage: number; onChange: (n:
   );
 }
 
-type Tab = 'report' | 'posts' | 'approval' | 'users' | 'giftcodes' | 'inventory' | 'deposits' | 'transactions';
+type Tab = 'report' | 'posts' | 'approval' | 'users' | 'giftcodes' | 'inventory' | 'deposits' | 'settings';
 
 const tabs: { key: Tab; label: string; icon: typeof FileText }[] = [
   { key: 'report', label: 'Báo cáo', icon: BarChart2 },
@@ -94,15 +95,24 @@ const tabs: { key: Tab; label: string; icon: typeof FileText }[] = [
   { key: 'giftcodes', label: 'Giftcode', icon: Gift },
   { key: 'inventory', label: 'Hành trang', icon: Package },
   { key: 'deposits', label: 'Dòng tiền', icon: Wallet },
-  { key: 'transactions', label: 'Giao dịch', icon: History },
+  { key: 'settings', label: 'Cài đặt', icon: SlidersHorizontal },
 ];
 
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<Tab>('report');
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
   const [isAuthorized, setIsAuthorized] = useState(false);
   const navigate = useNavigate();
+  const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
+
+  // Track mobile state
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   // Kiểm tra quyền admin khi vào trang
   useEffect(() => {
@@ -137,6 +147,22 @@ export default function AdminPage() {
     checkAdmin();
   }, [navigate]);
 
+  // Close mobile sidebar on tab change
+  const handleTabChange = (tab: Tab) => {
+    setActiveTab(tab);
+    setMobileSidebarOpen(false);
+  };
+
+  // Lock body scroll when mobile sidebar is open
+  useEffect(() => {
+    if (mobileSidebarOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => { document.body.style.overflow = ''; };
+  }, [mobileSidebarOpen]);
+
   // Loading state khi đang kiểm tra quyền
   if (!authChecked || !isAuthorized) {
     return (
@@ -155,10 +181,10 @@ export default function AdminPage() {
 
   return (
     <div className="flex min-h-screen bg-background">
-      {/* Sidebar */}
+      {/* ===== DESKTOP Sidebar (hidden on mobile) ===== */}
       <motion.aside
         animate={{ width: sidebarOpen ? 256 : 64 }}
-        className="fixed left-0 top-16 z-40 flex h-[calc(100vh-4rem)] flex-col border-r border-border bg-card"
+        className="fixed left-0 top-16 z-40 hidden md:flex h-[calc(100vh-4rem)] flex-col border-r border-border bg-card"
       >
         <div className="flex items-center justify-between p-4">
           {sidebarOpen && <span className="font-display text-sm font-bold text-foreground">Admin Panel</span>}
@@ -194,10 +220,105 @@ export default function AdminPage() {
         </div>
       </motion.aside>
 
-      {/* Main Content */}
+      {/* ===== MOBILE Sidebar Overlay ===== */}
+      <AnimatePresence>
+        {mobileSidebarOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 z-[80] bg-black/50 backdrop-blur-sm md:hidden"
+              onClick={() => setMobileSidebarOpen(false)}
+            />
+            <motion.div
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 300 }}
+              className="fixed left-0 top-0 z-[90] flex h-full w-[280px] max-w-[85vw] flex-col border-r border-border bg-card shadow-2xl md:hidden"
+            >
+              {/* Mobile sidebar header */}
+              <div className="flex items-center justify-between border-b border-border px-5 py-4">
+                <span className="font-display text-base font-bold text-foreground flex items-center gap-2">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg gradient-fire">
+                    <BarChart2 size={16} className="text-primary-foreground" />
+                  </div>
+                  Admin Panel
+                </span>
+                <button onClick={() => setMobileSidebarOpen(false)} className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                  <X size={20} />
+                </button>
+              </div>
+
+              {/* Mobile sidebar nav */}
+              <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1">
+                {tabs.map((tab, i) => (
+                  <motion.button
+                    key={tab.key}
+                    initial={{ opacity: 0, x: -16 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.03 * (i + 1) }}
+                    onClick={() => handleTabChange(tab.key)}
+                    className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all ${activeTab === tab.key
+                        ? 'bg-primary/10 font-semibold text-primary'
+                        : 'text-foreground hover:bg-muted'
+                      }`}
+                  >
+                    <tab.icon size={18} className={activeTab === tab.key ? 'text-primary' : 'text-muted-foreground'} />
+                    <span>{tab.label}</span>
+                    {activeTab === tab.key && (
+                      <span className="ml-auto flex h-2 w-2 rounded-full bg-primary" />
+                    )}
+                  </motion.button>
+                ))}
+              </nav>
+
+              {/* Mobile sidebar footer */}
+              <div className="border-t border-border px-3 py-3">
+                <Link
+                  to="/"
+                  className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <LogOut size={18} />
+                  <span>Về trang chủ</span>
+                </Link>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* ===== MOBILE Top Bar ===== */}
+      <div className="fixed left-0 right-0 top-16 z-30 flex items-center gap-2 border-b border-border bg-card/95 backdrop-blur-sm px-3 py-2 md:hidden">
+        <button
+          onClick={() => setMobileSidebarOpen(true)}
+          className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-foreground hover:bg-primary/10 hover:text-primary transition-colors"
+        >
+          <Menu size={18} />
+        </button>
+        <div className="flex flex-1 items-center gap-2 overflow-x-auto scrollbar-hide">
+          {tabs.map(tab => (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all ${activeTab === tab.key
+                  ? 'gradient-fire text-primary-foreground shadow-glow'
+                  : 'bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary'
+                }`}
+            >
+              <tab.icon size={13} />
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* ===== Main Content ===== */}
       <main
-        className="flex-1 p-6 transition-all"
-        style={{ marginLeft: sidebarOpen ? 256 : 64 }}
+        className="flex-1 transition-all pt-14 md:pt-0 px-3 py-4 md:p-6 pb-6"
+        style={{ marginLeft: isMobile ? 0 : (sidebarOpen ? 256 : 64) }}
       >
         <motion.div
           key={activeTab}
@@ -212,7 +333,7 @@ export default function AdminPage() {
           {activeTab === 'giftcodes' && <GiftcodesTab />}
           {activeTab === 'inventory' && <InventoryTab />}
           {activeTab === 'deposits' && <DepositsTab />}
-          {activeTab === 'transactions' && <TransactionsTab />}
+          {activeTab === 'settings' && <SettingsTab />}
         </motion.div>
       </main>
     </div>
@@ -1903,331 +2024,7 @@ function AddItemModal({ playerId, playerName, onClose, onSuccess }: {
   );
 }
 
-/* ============ DEPOSITS (DÒNG TIỀN) ============ */
-function DepositsTab() {
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(20);
-  const queryClient = useQueryClient();
-
-  const { data, isLoading } = useQuery({
-    queryKey: ['admin-deposits', search, statusFilter, page, perPage],
-    queryFn: () => fetchAdminDeposits({ search: search || undefined, status: statusFilter, page, limit: perPage }),
-  });
-
-  const { data: stats } = useQuery({
-    queryKey: ['deposit-stats'],
-    queryFn: fetchDepositStats,
-  });
-
-  const approveMutation = useMutation({
-    mutationFn: ({ id, status }: { id: number; status: number }) => approveDeposit(id, status),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-deposits'] });
-      queryClient.invalidateQueries({ queryKey: ['deposit-stats'] });
-    },
-  });
-
-  const deposits = data?.data || [];
-  const totalDeposits = data?.total || 0;
-  const totalPages = data?.totalPages || 1;
-
-  const handleSearch = (v: string) => { setSearch(v); setPage(1); };
-  const handleStatus = (v: string) => { setStatusFilter(v); setPage(1); };
-  const handlePerPage = (v: number) => { setPerPage(v); setPage(1); };
-
-  const formatVND = (n: number) => n.toLocaleString('vi-VN');
-
-  return (
-    <div>
-      <div className="mb-6">
-        <h2 className="font-display text-2xl font-bold text-foreground">Quản lý dòng tiền</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Theo dõi tất cả giao dịch nạp tiền</p>
-      </div>
-
-      {/* Stats Cards */}
-      {stats && (
-        <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0 }}
-            className="rounded-2xl border border-border bg-card p-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10">
-                <DollarSign size={20} className="text-emerald-500" />
-              </div>
-              <ArrowUpRight size={16} className="text-emerald-500" />
-            </div>
-            <p className="text-xs text-muted-foreground">Tổng doanh thu</p>
-            <p className="font-display text-xl font-bold text-foreground">{formatVND(stats.totalAmount)}đ</p>
-            <p className="mt-1 text-xs text-muted-foreground">{stats.totalDeposits} giao dịch thành công</p>
-          </motion.div>
-
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
-            className="rounded-2xl border border-border bg-card p-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-                <TrendingUp size={20} className="text-primary" />
-              </div>
-              <ArrowUpRight size={16} className="text-primary" />
-            </div>
-            <p className="text-xs text-muted-foreground">Hôm nay</p>
-            <p className="font-display text-xl font-bold text-foreground">{formatVND(stats.todayAmount)}đ</p>
-            <p className="mt-1 text-xs text-muted-foreground">{stats.todayDeposits} giao dịch</p>
-          </motion.div>
-
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-            className="rounded-2xl border border-yellow-500/30 bg-card p-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-500/10">
-                <Clock size={20} className="text-yellow-500" />
-              </div>
-              <span className="text-xs font-semibold text-yellow-500">{stats.pendingCount}</span>
-            </div>
-            <p className="text-xs text-muted-foreground">Đang chờ</p>
-            <p className="font-display text-xl font-bold text-foreground">{formatVND(stats.pendingAmount)}đ</p>
-            <p className="mt-1 text-xs text-muted-foreground">{stats.pendingCount} đơn chờ xử lý</p>
-          </motion.div>
-
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
-            className="rounded-2xl border border-border bg-card p-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-500/10">
-                <Wallet size={20} className="text-purple-400" />
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground">Tổng giao dịch</p>
-            <p className="font-display text-xl font-bold text-foreground">{totalDeposits}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Tất cả trạng thái</p>
-          </motion.div>
-        </div>
-      )}
-
-      {/* Filters */}
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="flex flex-1 items-center gap-3 rounded-xl border border-border bg-card px-4 py-2.5">
-          <Search size={18} className="text-muted-foreground" />
-          <input
-            value={search}
-            onChange={e => handleSearch(e.target.value)}
-            placeholder="Tìm theo username, mã chuyển khoản..."
-            className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-          />
-          {search && (
-            <button onClick={() => handleSearch('')} className="text-muted-foreground hover:text-foreground">
-              <X size={16} />
-            </button>
-          )}
-        </div>
-        <div className="flex gap-2">
-          {[{ key: 'all', label: 'Tất cả' }, { key: 'success', label: 'Thành công' }, { key: 'pending', label: 'Đang chờ' }].map(f => (
-            <button
-              key={f.key}
-              onClick={() => handleStatus(f.key)}
-              className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${statusFilter === f.key ? 'gradient-fire text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary'
-                }`}
-            >{f.label}</button>
-          ))}
-        </div>
-        <PerPageSelector perPage={perPage} onChange={handlePerPage} />
-      </div>
-
-      {/* Table */}
-      {isLoading ? (
-        <div className="py-20 text-center text-muted-foreground">Đang tải...</div>
-      ) : deposits.length === 0 ? (
-        <div className="py-20 text-center text-muted-foreground">Không có giao dịch nào.</div>
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-card">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border bg-muted/50">
-                  <th className="px-4 py-3 text-left font-semibold text-muted-foreground">ID</th>
-                  <th className="px-4 py-3 text-left font-semibold text-muted-foreground">User</th>
-                  <th className="px-4 py-3 text-left font-semibold text-muted-foreground">Nội dung CK</th>
-                  <th className="px-4 py-3 text-right font-semibold text-muted-foreground">Số tiền</th>
-                  <th className="px-4 py-3 text-left font-semibold text-muted-foreground">Trạng thái</th>
-                  <th className="px-4 py-3 text-left font-semibold text-muted-foreground">Thời gian</th>
-                  <th className="px-4 py-3 text-left font-semibold text-muted-foreground">Ref</th>
-                  <th className="px-4 py-3 text-right font-semibold text-muted-foreground">Hành động</th>
-                </tr>
-              </thead>
-              <tbody>
-                {deposits.map((d: DepositOrder) => (
-                  <tr key={d.id} className="border-b border-border/50 transition-colors hover:bg-muted/30">
-                    <td className="px-4 py-3 text-muted-foreground">#{d.id}</td>
-                    <td className="px-4 py-3">
-                      <div>
-                        <p className="font-medium text-foreground">{d.username || '—'}</p>
-                        <p className="text-xs text-muted-foreground">UID: {d.user_id}</p>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs text-muted-foreground max-w-[200px] truncate" title={d.transfer_code}>
-                      {d.transfer_code}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <span className="font-display font-semibold text-foreground">{formatVND(d.amount)}đ</span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${d.status === 1
-                          ? 'bg-emerald-500/10 text-emerald-500'
-                          : 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400'
-                        }`}>
-                        {d.status === 1 ? 'Thành công' : 'Đang chờ'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">
-                      {new Date(d.created_at).toLocaleString('vi-VN')}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs text-muted-foreground max-w-[120px] truncate" title={d.refNo}>
-                      {d.refNo || '—'}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {d.status === 0 && (
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            onClick={() => { if (confirm(`Duyệt đơn #${d.id} — Cộng ${formatVND(d.amount)} cash cho ${d.username}?`)) approveMutation.mutate({ id: d.id, status: 1 }); }}
-                            disabled={approveMutation.isPending}
-                            className="rounded-lg p-1.5 text-emerald-500 transition-colors hover:bg-emerald-500/10"
-                            title="Duyệt (cộng cash)"
-                          >
-                            <CheckCircle size={16} />
-                          </button>
-                          <button
-                            onClick={() => { if (confirm(`Từ chối đơn #${d.id}?`)) approveMutation.mutate({ id: d.id, status: -1 }); }}
-                            disabled={approveMutation.isPending}
-                            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                            title="Từ chối (xóa đơn)"
-                          >
-                            <XCircle size={16} />
-                          </button>
-                        </div>
-                      )}
-                      {d.status === 1 && (
-                        <span className="text-xs text-muted-foreground">Đã xử lý</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <Pagination page={page} totalPages={totalPages} total={totalDeposits} perPage={perPage} onPageChange={setPage} label="giao dịch" />
-        </>
-      )}
-    </div>
-  );
-}
-
-/* ============ TRANSACTIONS ============ */
-function TransactionsTab() {
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(50);
-
-  // Fetch columns (structure)
-  const { data: columnsData } = useQuery({
-    queryKey: ['admin-transaction-columns'],
-    queryFn: fetchTransactionColumns,
-    staleTime: 600000,
-  });
-
-  // Fetch transactions data
-  const { data, isLoading } = useQuery({
-    queryKey: ['admin-transactions', search, page, perPage],
-    queryFn: () => fetchTransactions({ search: search || undefined, page, limit: perPage }),
-  });
-
-  const columns = columnsData?.data || [];
-  const transactions = data?.data || [];
-  const totalTransactions = data?.total || 0;
-  const totalPages = data?.totalPages || 1;
-
-  const handleSearch = (v: string) => { setSearch(v); setPage(1); };
-  const handlePerPage = (n: number) => { setPerPage(n); setPage(1); };
-
-  // Format cell value for display
-  const formatCell = (value: unknown, col: string): string => {
-    if (value === null || value === undefined) return '—';
-    if (typeof value === 'number' && col.toLowerCase().includes('time') && value > 1000000000000) {
-      return new Date(value).toLocaleString('vi-VN');
-    }
-    if (typeof value === 'string' && col.toLowerCase().includes('time') && !isNaN(Date.parse(value))) {
-      return new Date(value).toLocaleString('vi-VN');
-    }
-    if (typeof value === 'number') return value.toLocaleString();
-    if (typeof value === 'string' && value.length > 100) return value.substring(0, 100) + '…';
-    return String(value);
-  };
-
-  return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="font-display text-2xl font-bold text-foreground">Lịch sử giao dịch</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Tổng cộng <strong className="text-foreground">{totalTransactions.toLocaleString()}</strong> giao dịch
-          </p>
-        </div>
-        <PerPageSelector perPage={perPage} onChange={handlePerPage} />
-      </div>
-
-      <div className="mb-4 flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-2.5">
-        <Search size={18} className="text-muted-foreground" />
-        <input
-          value={search}
-          onChange={e => handleSearch(e.target.value)}
-          placeholder="Tìm theo tên người chơi hoặc nội dung..."
-          className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-        />
-        {search && (
-          <button onClick={() => handleSearch('')} className="text-muted-foreground hover:text-foreground">
-            <X size={16} />
-          </button>
-        )}
-      </div>
-
-      {isLoading ? (
-        <div className="py-20 text-center text-muted-foreground">Đang tải...</div>
-      ) : transactions.length === 0 ? (
-        <div className="py-20 text-center text-muted-foreground">Không tìm thấy giao dịch nào.</div>
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-card">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border bg-muted/50">
-                  {columns.map(col => (
-                    <th key={col} className="whitespace-nowrap px-4 py-3 text-left font-semibold text-muted-foreground text-xs">
-                      {col}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {transactions.map((tx: HistoryTransaction, idx: number) => (
-                  <tr key={tx.id || idx} className="border-b border-border/50 transition-colors hover:bg-muted/30">
-                    {columns.map(col => (
-                      <td
-                        key={col}
-                        className="whitespace-nowrap px-4 py-2.5 text-xs text-foreground max-w-[250px] truncate"
-                        title={String(tx[col] ?? '')}
-                      >
-                        {formatCell(tx[col], col)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <Pagination page={page} totalPages={totalPages} total={totalTransactions} perPage={perPage} onPageChange={setPage} label="giao dịch" />
-        </>
-      )}
-    </div>
-  );
-}
-
+/* DepositsTab → ./admin/DepositsTab.tsx */
 /* ============ REPORT ============ */
 
 function fmtMoney(n: number) {

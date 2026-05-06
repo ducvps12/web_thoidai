@@ -370,6 +370,29 @@ export async function approveDeposit(id: number, status: number): Promise<{ mess
   });
 }
 
+export interface BankConfig {
+  bank: string;
+  accountName: string;
+  accountNumber: string;
+  cronUrl: string;
+  autoCheckInterval: number;
+}
+
+export interface RevenueData {
+  daily: { date: string; count: number; total: number }[];
+  weekly: { week: number; week_start: string; count: number; total: number }[];
+  monthly: { month: string; count: number; total: number }[];
+  summary: { today: number; week7: number; month30: number };
+}
+
+export async function fetchBankConfig(): Promise<BankConfig> {
+  return request<BankConfig>('/admin/bank-config');
+}
+
+export async function fetchRevenue(): Promise<RevenueData> {
+  return request<RevenueData>('/admin/deposits/revenue');
+}
+
 // ============ Admin — Player Inventory API ============
 
 export interface Player {
@@ -564,3 +587,31 @@ export async function fetchAdminReport(): Promise<AdminReport> {
   return request<AdminReport>('/admin/report');
 }
 
+// ============ Settings API ============
+
+export interface SiteSettings {
+  recaptcha_enabled: boolean;
+  recaptcha_site_key: string;
+  maintenance_mode: boolean;
+  maintenance_message: string;
+  register_enabled: boolean;
+  giftcode_enabled: boolean;
+  deposit_enabled: boolean;
+  site_notice: string;
+}
+
+export async function fetchPublicSettings(): Promise<SiteSettings> {
+  const res = await fetch('/api/settings/public');
+  return res.json();
+}
+
+export async function fetchAdminSettings(): Promise<{ data: Record<string, string> }> {
+  return request<{ data: Record<string, string> }>('/admin/settings');
+}
+
+export async function updateAdminSettings(settings: Record<string, string>): Promise<{ message: string }> {
+  return request<{ message: string }>('/admin/settings', {
+    method: 'PUT',
+    body: JSON.stringify(settings),
+  });
+}

@@ -3,27 +3,17 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, Mail, Lock, User, ArrowRight } from 'lucide-react';
 import bgAuth from '@/assets/bg-auth.jpg';
+import { fetchPublicSettings, type SiteSettings } from '@/lib/api';
 
 type AuthMode = 'login' | 'register' | 'forgot';
 
-// reCAPTCHA v3 site key
-const RECAPTCHA_SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY || '6LeDdZgsAAAAANxQniBNuuQToBXnnsu-hOhEZx2i';
-
-// Helper: lấy reCAPTCHA v3 token
-function getRecaptchaToken(action: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const grecaptcha = (window as any).grecaptcha;
-    if (!grecaptcha) {
-      reject(new Error('reCAPTCHA chưa được tải'));
-      return;
-    }
-    grecaptcha.ready(() => {
-      grecaptcha
-        .execute(RECAPTCHA_SITE_KEY, { action })
-        .then((token: string) => resolve(token))
-        .catch((err: any) => reject(err));
-    });
-  });
+// Helper: lấy reCAPTCHA v2 token từ checkbox widget
+function getRecaptchaResponse(): string {
+  const grecaptcha = (window as any).grecaptcha;
+  if (!grecaptcha) return '';
+  try {
+    return grecaptcha.getResponse() || '';
+  } catch { return ''; }
 }
 
 export default function AuthPage() {
@@ -42,7 +32,25 @@ export default function AuthPage() {
   const [form, setForm] = useState({ name: '', email: '', identifier: '', password: '', confirmPassword: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  const [siteSettings, setSiteSettings] = useState<SiteSettings | null>(null);
   const navigate = useNavigate();
+
+  // Fetch public settings (reCAPTCHA, register_enabled, etc.)
+  useEffect(() => {
+    fetchPublicSettings().then(s => {
+      setSiteSettings(s);
+      // Load reCAPTCHA script dynamically if enabled
+      if (s.recaptcha_enabled && s.recaptcha_site_key) {
+        if (!document.querySelector('script[src*="recaptcha"]')) {
+          const script = document.createElement('script');
+          script.src = `https://www.google.com/recaptcha/api.js`;
+          script.async = true;
+          script.defer = true;
+          document.head.appendChild(script);
+        }
+      }
+    }).catch(() => {});
+  }, []);
 
   const validate = () => {
     const errs: Record<string, string> = {};
@@ -83,20 +91,21 @@ export default function AuthPage() {
         return;
       }
 
-      // Lấy reCAPTCHA v3 token
-      let recaptchaToken = '';
-      try {
-        recaptchaToken = await getRecaptchaToken(mode === 'login' ? 'login' : 'register');
-      } catch {
-        setErrors({ server: 'Không thể xác minh reCAPTCHA. Vui lòng tải lại trang.' });
-        setLoading(false);
-        return;
+      // reCAPTCHA v2 — chỉ gửi token khi admin bật
+      let recaptchaToken: string | undefined;
+      if (siteSettings?.recaptcha_enabled) {
+        recaptchaToken = getRecaptchaResponse();
+        if (!recaptchaToken) {
+          setErrors({ server: 'Vui lòng xác minh reCAPTCHA' });
+          setLoading(false);
+          return;
+        }
       }
 
       const endpoint = mode === 'register' ? '/api/auth/register' : '/api/auth/login';
       const body = mode === 'register'
-        ? { username: form.name, email: form.email, password: form.password, recaptchaToken }
-        : { identifier: form.identifier, password: form.password, recaptchaToken };
+        ? { username: form.name, email: form.email, password: form.password, ...(recaptchaToken ? { recaptchaToken } : {}) }
+        : { identifier: form.identifier, password: form.password, ...(recaptchaToken ? { recaptchaToken } : {}) };
 
       const res = await fetch(endpoint, {
         method: 'POST',
@@ -246,6 +255,12 @@ export default function AuthPage() {
                     </button>
                   </div>
                 )}
+                {/* reCAPTCHA v2 widget — chỉ hiện khi admin bật */}
+                {siteSettings?.recaptcha_enabled && siteSettings.recaptcha_site_key && mode !== 'forgot' && (
+                  <div className="flex justify-center">
+                    <div className="g-recaptcha" data-sitekey={siteSettings.recaptcha_site_key}></div>
+                  </div>
+                )}
 
                 {/* Submit */}
                 <button
@@ -266,18 +281,7 @@ export default function AuthPage() {
                   )}
                 </button>
 
-                {/* reCAPTCHA branding notice */}
-                <p className="text-center text-[10px] leading-tight text-muted-foreground/60">
-                  Trang này được bảo vệ bởi reCAPTCHA và tuân theo{' '}
-                  <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="underline hover:text-muted-foreground">
-                    Chính sách bảo mật
-                  </a>{' '}
-                  &{' '}
-                  <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-muted-foreground">
-                    Điều khoản dịch vụ
-                  </a>{' '}
-                  của Google.
-                </p>
+
               </form>
 
               {/* Switch mode */}

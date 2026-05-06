@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import AnimatedSection from '@/components/shared/AnimatedSection';
 import SectionTitle from '@/components/shared/SectionTitle';
 import PageBackground from '@/components/shared/PageBackground';
-import { Smartphone, Monitor, Apple, Download, ExternalLink, Shield, Zap, Star, Coffee } from 'lucide-react';
+import { Smartphone, Monitor, Apple, Download, ExternalLink, Shield, Zap, Star, Coffee, ChevronDown } from 'lucide-react';
 import bgDownload from '@/assets/bg-download.jpg';
 import { useSEO } from '@/lib/seo';
 
@@ -66,6 +67,8 @@ const features = [
 ];
 
 export default function DownloadPage() {
+  const [guideOpen, setGuideOpen] = useState(false);
+
   useSEO({
     title: 'Tải Game',
     description: 'Tải Thời Đại Ngọc Rồng miễn phí cho Android, iOS và PC. Cài đặt nhanh chóng, bảo mật và luôn cập nhật phiên bản mới nhất.',
@@ -79,7 +82,7 @@ export default function DownloadPage() {
           <SectionTitle title="Tải Game" subtitle="Chọn nền tảng và bắt đầu cuộc phiêu lưu" />
 
           {/* Features bar */}
-          <AnimatedSection className="mb-12">
+          <AnimatedSection className="mb-8">
             <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-8">
               {features.map((f) => (
                 <div key={f.text} className="flex items-center gap-3 text-muted-foreground">
@@ -92,6 +95,68 @@ export default function DownloadPage() {
                   </div>
                 </div>
               ))}
+            </div>
+          </AnimatedSection>
+
+          {/* Hướng dẫn cài đặt - Dropdown (moved to top) */}
+          <AnimatedSection className="mb-10">
+            <div className="mx-auto max-w-3xl">
+              <button
+                onClick={() => setGuideOpen(!guideOpen)}
+                className="flex w-full items-center justify-between rounded-2xl border border-border bg-card/80 px-6 py-4 backdrop-blur-md transition-all duration-300 hover:border-primary/30 hover:bg-card/95 group"
+              >
+                <span className="font-display text-base font-bold text-foreground flex items-center gap-2">
+                  📋 Hướng dẫn cài đặt
+                </span>
+                <ChevronDown
+                  size={20}
+                  className={`text-muted-foreground transition-transform duration-300 group-hover:text-primary ${guideOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+              <div
+                className={`overflow-hidden transition-all duration-400 ease-in-out ${guideOpen ? 'max-h-[500px] opacity-100 mt-0' : 'max-h-0 opacity-0'}`}
+              >
+                <div className="rounded-b-2xl border border-t-0 border-border bg-card/80 px-6 py-6 backdrop-blur-md">
+                  <div className="grid gap-6 md:grid-cols-4">
+                    <div className="space-y-2">
+                      <h4 className="font-semibold text-primary">iOS</h4>
+                      <ol className="list-inside list-decimal space-y-1 text-sm text-muted-foreground">
+                        <li>Nhấn &quot;Mở TestFlight&quot;</li>
+                        <li>Cài đặt ứng dụng TestFlight (nếu chưa có)</li>
+                        <li>Chấp nhận lời mời thử nghiệm</li>
+                        <li>Cài đặt và mở game</li>
+                      </ol>
+                    </div>
+                    <div className="space-y-2">
+                      <h4 className="font-semibold text-primary">Android</h4>
+                      <ol className="list-inside list-decimal space-y-1 text-sm text-muted-foreground">
+                        <li>Tải file APK về máy</li>
+                        <li>Cho phép cài từ &quot;Nguồn không xác định&quot;</li>
+                        <li>Mở file APK và cài đặt</li>
+                        <li>Mở game và đăng nhập</li>
+                      </ol>
+                    </div>
+                    <div className="space-y-2">
+                      <h4 className="font-semibold text-primary">PC</h4>
+                      <ol className="list-inside list-decimal space-y-1 text-sm text-muted-foreground">
+                        <li>Tải file RAR về máy</li>
+                        <li>Giải nén bằng WinRAR / 7-Zip</li>
+                        <li>Chạy file .exe trong thư mục</li>
+                        <li>Đăng nhập và chơi game</li>
+                      </ol>
+                    </div>
+                    <div className="space-y-2">
+                      <h4 className="font-semibold text-primary">Java</h4>
+                      <ol className="list-inside list-decimal space-y-1 text-sm text-muted-foreground">
+                        <li>Tải file JAR về máy</li>
+                        <li>Cài Java trên điện thoại</li>
+                        <li>Mở file JAR bằng Java</li>
+                        <li>Đăng nhập và chơi game</li>
+                      </ol>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </AnimatedSection>
 
@@ -145,53 +210,6 @@ export default function DownloadPage() {
               </AnimatedSection>
             ))}
           </div>
-
-          {/* Instructions */}
-          <AnimatedSection className="mb-16">
-            <div className="mx-auto max-w-3xl rounded-2xl border border-border bg-card/80 p-8 backdrop-blur-md">
-              <h3 className="mb-6 text-center font-display text-xl font-bold text-foreground">
-                📋 Hướng dẫn cài đặt
-              </h3>
-              <div className="grid gap-6 md:grid-cols-4">
-                <div className="space-y-2">
-                  <h4 className="font-semibold text-primary">iOS</h4>
-                  <ol className="list-inside list-decimal space-y-1 text-sm text-muted-foreground">
-                    <li>Nhấn &quot;Mở TestFlight&quot;</li>
-                    <li>Cài đặt ứng dụng TestFlight (nếu chưa có)</li>
-                    <li>Chấp nhận lời mời thử nghiệm</li>
-                    <li>Cài đặt và mở game</li>
-                  </ol>
-                </div>
-                <div className="space-y-2">
-                  <h4 className="font-semibold text-primary">Android</h4>
-                  <ol className="list-inside list-decimal space-y-1 text-sm text-muted-foreground">
-                    <li>Tải file APK về máy</li>
-                    <li>Cho phép cài từ &quot;Nguồn không xác định&quot;</li>
-                    <li>Mở file APK và cài đặt</li>
-                    <li>Mở game và đăng nhập</li>
-                  </ol>
-                </div>
-                <div className="space-y-2">
-                  <h4 className="font-semibold text-primary">PC</h4>
-                  <ol className="list-inside list-decimal space-y-1 text-sm text-muted-foreground">
-                    <li>Tải file RAR về máy</li>
-                    <li>Giải nén bằng WinRAR / 7-Zip</li>
-                    <li>Chạy file .exe trong thư mục</li>
-                    <li>Đăng nhập và chơi game</li>
-                  </ol>
-                </div>
-                <div className="space-y-2">
-                  <h4 className="font-semibold text-primary">Java</h4>
-                  <ol className="list-inside list-decimal space-y-1 text-sm text-muted-foreground">
-                    <li>Tải file JAR về máy</li>
-                    <li>Cài Java trên điện thoại</li>
-                    <li>Mở file JAR bằng Java</li>
-                    <li>Đăng nhập và chơi game</li>
-                  </ol>
-                </div>
-              </div>
-            </div>
-          </AnimatedSection>
 
           {/* QR Codes */}
           <AnimatedSection>
